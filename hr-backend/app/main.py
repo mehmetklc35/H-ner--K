@@ -1,0 +1,31 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .database import Base, engine
+from .routers import auth as auth_router
+from .routers import employees as employees_router
+
+# Uygulama ilk kez başladığında tabloları oluşturuyor (zaten varsa dokunmuyor).
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="Hüner Mühendislik İK API")
+
+# CORS: React Native uygulaması API'ye farklı bir "origin"den istek atıyor.
+# Mobil uygulamalarda CORS aslında tarayıcılardaki kadar kritik değil ama
+# yine de standart pratik olarak açıyoruz - ileride bir web paneli
+# eklersek zaten hazır olsun.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth_router.router)
+app.include_router(employees_router.router)
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "message": "Hüner Mühendislik İK API çalışıyor"}

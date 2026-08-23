@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+venv/
+__pycache__/
+*.pyc
+hr.db
+.env
+.DS_Store
+Thumbs.db
