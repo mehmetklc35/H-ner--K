@@ -25,9 +25,13 @@ export default function AnnouncementDetailScreen({ route, navigation }) {
       {
         text: 'Sil',
         style: 'destructive',
-        onPress: () => {
-          deleteAnnouncement(announcement.id);
-          navigation.goBack();
+        onPress: async () => {
+          try {
+            await deleteAnnouncement(announcement.id);
+            navigation.goBack();
+          } catch (err) {
+            Alert.alert('Hata', err.message);
+          }
         },
       },
     ]);

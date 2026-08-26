@@ -1,14 +1,33 @@
-import React, { createContext, useContext, useState } from 'react';
-import { attendanceRecords as initialRecords } from '../data/attendance';
-import { todayFormatted, nowTimeFormatted } from '../utils/format';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { apiRequest } from '../api/client';
+import { mapAttendanceFromApi, mapAttendanceExtraToApi } from '../api/mappers';
+import { useAuth } from './AuthContext';
+import { todayFormatted } from '../utils/format';
 
 const AttendanceContext = createContext(null);
 
 export function AttendanceProvider({ children }) {
-  const [records, setRecords] = useState(initialRecords);
+  const { token } = useAuth();
+  const [records, setRecords] = useState([]);
 
-  // En yeni kayıt en üstte görünsün diye ters çeviriyoruz
-  // (mock veri kronolojik sırayla eklendiği için).
+  useEffect(() => {
+    if (token) {
+      refreshRecords();
+    } else {
+      setRecords([]);
+    }
+  }, [token]);
+
+  async function refreshRecords() {
+    try {
+      const data = await apiRequest('/attendance/', { token });
+      setRecords(data.map(mapAttendanceFromApi));
+    } catch (e) {
+      console.log('Mesai kayıtları alınamadı:', e.message);
+    }
+  }
+
+  // En yeni kayıt en üstte görünsün diye ters çeviriyoruz.
   function getRecordsForEmployee(employeeId) {
     return records.filter((r) => r.employeeId === employeeId).slice().reverse();
   }
@@ -18,34 +37,42 @@ export function AttendanceProvider({ children }) {
     return records.find((r) => r.employeeId === employeeId && r.date === today) || null;
   }
 
-  function checkIn(employeeId, extra = {}) {
-    const today = todayFormatted();
-    const existing = records.find((r) => r.employeeId === employeeId && r.date === today);
-    if (existing) return existing; // aynı gün ikinci kez giriş yapılamaz
-
-    const newRecord = {
-      id: 'att' + Date.now().toString(),
-      employeeId,
-      date: today,
-      checkIn: nowTimeFormatted(),
-      checkOut: null,
-      // extra: { latitude, longitude, distanceMeters, withinSite, siteId, siteName }
-      // konum al(a)mazsak bunlar boş kalır, mesai kaydı yine de oluşur.
-      ...extra,
-    };
-    setRecords((prev) => [...prev, newRecord]);
-    return newRecord;
+  // employeeId parametresi artık kullanılmıyor (backend zaten giriş yapmış
+  // kullanıcıyı kendisi biliyor, "başkası adına giriş" yapılamıyor) ama
+  // HomeScreen'de kod değişmesin diye imzayı koruyoruz.
+  async function checkIn(employeeId, extra = {}) {
+    try {
+      const created = await apiRequest('/attendance/check-in', {
+        method: 'POST',
+        token,
+        body: mapAttendanceExtraToApi(extra),
+      });
+      const mapped = mapAttendanceFromApi(created);
+      setRecords((prev) => {
+        const exists = prev.some((r) => r.id === mapped.id);
+        return exists ? prev.map((r) => (r.id === mapped.id ? mapped : r)) : [...prev, mapped];
+      });
+      return mapped;
+    } catch (e) {
+      console.log('Giriş kaydedilemedi:', e.message);
+      return null;
+    }
   }
 
-  function checkOut(employeeId, extra = {}) {
-    const today = todayFormatted();
-    setRecords((prev) =>
-      prev.map((r) =>
-        r.employeeId === employeeId && r.date === today && !r.checkOut
-          ? { ...r, checkOut: nowTimeFormatted(), ...extra }
-          : r
-      )
-    );
+  async function checkOut(employeeId, extra = {}) {
+    try {
+      const updated = await apiRequest('/attendance/check-out', {
+        method: 'POST',
+        token,
+        body: mapAttendanceExtraToApi(extra),
+      });
+      const mapped = mapAttendanceFromApi(updated);
+      setRecords((prev) => prev.map((r) => (r.id === mapped.id ? mapped : r)));
+      return mapped;
+    } catch (e) {
+      console.log('Çıkış kaydedilemedi:', e.message);
+      return null;
+    }
   }
 
   // Admin'in ana sayfasında "bugün kaç kişi giriş yaptı" özeti için.

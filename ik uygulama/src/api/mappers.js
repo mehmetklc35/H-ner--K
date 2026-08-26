@@ -15,7 +15,7 @@ export function mapEmployeeFromApi(e) {
     startDate: e.start_date,
     role: e.role,
     salary: e.salary,
-    siteId: e.site_id,
+    siteId: e.site_id != null ? String(e.site_id) : null,
     avatarUri: e.avatar_uri,
   };
 }
@@ -30,7 +30,7 @@ export function mapEmployeeToApi(e) {
     start_date: e.startDate,
     role: e.role,
     salary: e.salary,
-    site_id: e.siteId ?? null,
+    site_id: e.siteId ? Number(e.siteId) : null,
     avatar_uri: e.avatarUri ?? null,
   };
 }
@@ -58,5 +58,80 @@ export function mapPayslipFromApi(p) {
     gelirVergisi: p.gelir_vergisi,
     damgaVergisi: p.damga_vergisi,
     net: p.net,
+  };
+}
+
+export function mapPerformanceReviewFromApi(r) {
+  return {
+    id: String(r.id),
+    employeeId: String(r.employee_id),
+    period: r.period,
+    scores: r.scores,
+    comment: r.comment,
+    reviewedBy: r.reviewed_by,
+    date: r.date,
+  };
+}
+
+export function mapAnnouncementFromApi(a) {
+  return {
+    id: String(a.id),
+    title: a.title,
+    body: a.body,
+    author: a.author,
+    date: a.date,
+    priority: a.priority,
+    readBy: a.read_by.map(String),
+  };
+}
+
+export function mapSiteFromApi(s) {
+  return {
+    id: String(s.id),
+    name: s.name,
+    address: s.address,
+    latitude: s.latitude,
+    longitude: s.longitude,
+    radius: s.radius,
+  };
+}
+
+export function mapSiteToApi(s) {
+  return {
+    name: s.name,
+    address: s.address,
+    latitude: s.latitude,
+    longitude: s.longitude,
+    radius: s.radius,
+  };
+}
+
+export function mapAttendanceFromApi(r) {
+  return {
+    id: String(r.id),
+    employeeId: String(r.employee_id),
+    date: r.date,
+    checkIn: r.check_in,
+    checkOut: r.check_out,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    distanceMeters: r.distance_meters,
+    withinSite: r.within_site,
+    siteId: r.site_id != null ? String(r.site_id) : null,
+    siteName: r.site_name,
+  };
+}
+
+// Giriş/çıkış isteği gövdesini (konum bilgisi) backend'in beklediği
+// snake_case şekle çeviriyor. extra boşsa (konum al(a)madıysak) hepsi
+// null gider, mesai kaydı yine de oluşur/güncellenir.
+export function mapAttendanceExtraToApi(extra = {}) {
+  return {
+    latitude: extra.latitude ?? null,
+    longitude: extra.longitude ?? null,
+    distance_meters: extra.distanceMeters ?? null,
+    within_site: extra.withinSite ?? null,
+    site_id: extra.siteId ? Number(extra.siteId) : null,
+    site_name: extra.siteName ?? null,
   };
 }

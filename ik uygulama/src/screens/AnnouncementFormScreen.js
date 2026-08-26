@@ -1,37 +1,34 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, radius } from '../theme/theme';
-import { useAuth } from '../context/AuthContext';
 import { useAnnouncements } from '../context/AnnouncementContext';
-import { todayFormatted } from '../utils/format';
 import GradientButton from '../components/GradientButton';
 
 export default function AnnouncementFormScreen({ navigation }) {
-  const { currentUser } = useAuth();
   const { addAnnouncement } = useAnnouncements();
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState('normal');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!title.trim() || !body.trim()) {
       setError('Başlık ve içerik zorunlu.');
       return;
     }
 
-    addAnnouncement({
-      title: title.trim(),
-      body: body.trim(),
-      priority,
-      author: currentUser.name,
-      date: todayFormatted(),
-      // Yayınlayan kişi kendi duyurusunu zaten "okumuş" sayılır.
-      readBy: [currentUser.id],
-    });
-    navigation.goBack();
+    setSaving(true);
+    try {
+      await addAnnouncement({ title: title.trim(), body: body.trim(), priority });
+      navigation.goBack();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -80,7 +77,7 @@ export default function AnnouncementFormScreen({ navigation }) {
 
         {!!error && <Text style={styles.error}>{error}</Text>}
 
-        <GradientButton title="Duyuruyu Yayınla" onPress={handleSubmit} style={{ marginTop: spacing.lg }} />
+        <GradientButton title="Duyuruyu Yayınla" onPress={handleSubmit} loading={saving} style={{ marginTop: spacing.lg }} />
       </ScrollView>
     </SafeAreaView>
   );

@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, radius } from '../theme/theme';
-import { useAuth } from '../context/AuthContext';
 import { usePerformance } from '../context/PerformanceContext';
 import StarRating from '../components/StarRating';
-import { todayFormatted } from '../utils/format';
 import GradientButton from '../components/GradientButton';
 
 const CATEGORIES = [
@@ -17,7 +15,6 @@ const CATEGORIES = [
 
 export default function PerformanceFormScreen({ route, navigation }) {
   const { employeeId, employeeName } = route.params;
-  const { currentUser } = useAuth();
   const { addReview } = usePerformance();
 
   const [period, setPeriod] = useState('');
@@ -29,12 +26,13 @@ export default function PerformanceFormScreen({ route, navigation }) {
   });
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   function setScore(key, val) {
     setScores((prev) => ({ ...prev, [key]: val }));
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!period.trim()) {
       setError('Değerlendirme dönemini gir (örn. 2026 Çeyrek 3).');
       return;
@@ -48,14 +46,19 @@ export default function PerformanceFormScreen({ route, navigation }) {
       return;
     }
 
-    addReview(employeeId, {
-      period: period.trim(),
-      scores,
-      comment: comment.trim(),
-      reviewedBy: currentUser.name,
-      date: todayFormatted(),
-    });
-    navigation.goBack();
+    setSaving(true);
+    try {
+      await addReview(employeeId, {
+        period: period.trim(),
+        scores,
+        comment: comment.trim(),
+      });
+      navigation.goBack();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -95,7 +98,7 @@ export default function PerformanceFormScreen({ route, navigation }) {
 
         {!!error && <Text style={styles.error}>{error}</Text>}
 
-        <GradientButton title="Değerlendirmeyi Kaydet" onPress={handleSubmit} style={{ marginTop: spacing.lg }} />
+        <GradientButton title="Değerlendirmeyi Kaydet" onPress={handleSubmit} loading={saving} style={{ marginTop: spacing.lg }} />
       </ScrollView>
     </SafeAreaView>
   );

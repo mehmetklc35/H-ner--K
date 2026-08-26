@@ -6,6 +6,10 @@ from .routers import auth as auth_router
 from .routers import employees as employees_router
 from .routers import leave_requests as leave_requests_router
 from .routers import payslips as payslips_router
+from .routers import performance_reviews as performance_reviews_router
+from .routers import announcements as announcements_router
+from .routers import sites as sites_router
+from .routers import attendance as attendance_router
 
 # Uygulama ilk kez başladığında tabloları oluşturuyor (zaten varsa dokunmuyor).
 Base.metadata.create_all(bind=engine)
@@ -28,6 +32,10 @@ app.include_router(auth_router.router)
 app.include_router(employees_router.router)
 app.include_router(leave_requests_router.router)
 app.include_router(payslips_router.router)
+app.include_router(performance_reviews_router.router)
+app.include_router(announcements_router.router)
+app.include_router(sites_router.router)
+app.include_router(attendance_router.router)
 
 
 @app.get("/")

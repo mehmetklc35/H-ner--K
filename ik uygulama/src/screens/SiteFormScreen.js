@@ -21,6 +21,7 @@ export default function SiteFormScreen({ route, navigation }) {
   const [longitude, setLongitude] = useState(site?.longitude?.toString() ?? '');
   const [radius, setRadius] = useState(site?.radius?.toString() ?? '200');
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
   function validate() {
     const next = {};
@@ -34,7 +35,7 @@ export default function SiteFormScreen({ route, navigation }) {
     return Object.keys(next).length === 0;
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!validate()) return;
 
     const data = {
@@ -45,12 +46,19 @@ export default function SiteFormScreen({ route, navigation }) {
       radius: Number(radius),
     };
 
-    if (isEdit) {
-      updateSite(site.id, data);
-    } else {
-      addSite(data);
+    setSaving(true);
+    try {
+      if (isEdit) {
+        await updateSite(site.id, data);
+      } else {
+        await addSite(data);
+      }
+      navigation.goBack();
+    } catch (err) {
+      Alert.alert('Hata', err.message);
+    } finally {
+      setSaving(false);
     }
-    navigation.goBack();
   }
 
   function handleDelete() {
@@ -59,9 +67,13 @@ export default function SiteFormScreen({ route, navigation }) {
       {
         text: 'Sil',
         style: 'destructive',
-        onPress: () => {
-          deleteSite(site.id);
-          navigation.goBack();
+        onPress: async () => {
+          try {
+            await deleteSite(site.id);
+            navigation.goBack();
+          } catch (err) {
+            Alert.alert('Hata', err.message);
+          }
         },
       },
     ]);
@@ -134,6 +146,7 @@ export default function SiteFormScreen({ route, navigation }) {
         <GradientButton
           title={isEdit ? 'Değişiklikleri Kaydet' : 'Şantiyeyi Ekle'}
           onPress={handleSave}
+          loading={saving}
           style={{ marginTop: spacing.lg }}
         />
 

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
 
 
 class EmployeeBase(BaseModel):
@@ -11,7 +11,7 @@ class EmployeeBase(BaseModel):
     start_date: str
     role: str = "employee"
     salary: float = 0
-    site_id: Optional[str] = None
+    site_id: Optional[int] = None
     avatar_uri: Optional[str] = None
 
 
@@ -31,7 +31,7 @@ class EmployeeUpdate(BaseModel):
     start_date: Optional[str] = None
     role: Optional[str] = None
     salary: Optional[float] = None
-    site_id: Optional[str] = None
+    site_id: Optional[int] = None
     avatar_uri: Optional[str] = None
 
 
@@ -88,6 +88,92 @@ class PayslipOut(BaseModel):
     gelir_vergisi: float
     damga_vergisi: float
     net: float
+
+    class Config:
+        from_attributes = True
+
+
+class PerformanceReviewCreate(BaseModel):
+    employee_id: int
+    period: str
+    scores: dict  # {"isKalitesi": 1-5, "iletisim": 1-5, "takimCalismasi": 1-5, "hedeflereUlasma": 1-5}
+    comment: str
+
+
+class PerformanceReviewOut(BaseModel):
+    id: int
+    employee_id: int
+    period: str
+    scores: dict
+    comment: str
+    reviewed_by: str
+    date: str
+
+
+class AnnouncementCreate(BaseModel):
+    title: str
+    body: str
+    priority: str = "normal"
+
+
+class AnnouncementOut(BaseModel):
+    id: int
+    title: str
+    body: str
+    author: str
+    date: str
+    priority: str
+    read_by: List[int]
+
+
+class SiteBase(BaseModel):
+    name: str
+    address: str
+    latitude: float
+    longitude: float
+    radius: int
+
+
+class SiteCreate(SiteBase):
+    pass
+
+
+class SiteUpdate(BaseModel):
+    name: Optional[str] = None
+    address: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    radius: Optional[int] = None
+
+
+class SiteOut(SiteBase):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+
+class AttendanceCheckIn(BaseModel):
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    distance_meters: Optional[int] = None
+    within_site: Optional[bool] = None
+    site_id: Optional[int] = None
+    site_name: Optional[str] = None
+
+
+class AttendanceOut(BaseModel):
+    id: int
+    employee_id: int
+    date: str
+    check_in: Optional[str] = None
+    check_out: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    distance_meters: Optional[int] = None
+    within_site: Optional[bool] = None
+    site_id: Optional[int] = None
+    site_name: Optional[str] = None
 
     class Config:
         from_attributes = True
