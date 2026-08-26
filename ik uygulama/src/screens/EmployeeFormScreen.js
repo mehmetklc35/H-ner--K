@@ -2,6 +2,11 @@
 // Aynı form bileşenini iki iş için kullanmak, iki ayrı ekran yazmaktan daha
 // az kod tekrarı demek. route.params.employee varsa (edit modu), alanları
 // onun verisiyle önceden dolduruyoruz.
+//
+// GERÇEK BACKEND NOTU: addEmployee/updateEmployee/deleteEmployee artık
+// gerçek ağ istekleri (async). Bu yüzden "await" ile çağırıp, sunucudan
+// dönebilecek hataları (örn. "bu e-posta zaten kayıtlı") yakalayıp
+// ekranda gösteriyoruz.
 
 import React, { useState } from 'react';
 import {
@@ -48,9 +53,11 @@ export default function EmployeeFormScreen({ route, navigation }) {
   const [email, setEmail] = useState(employee?.email ?? '');
   const [phone, setPhone] = useState(employee?.phone ?? '');
   const [startDate, setStartDate] = useState(employee?.startDate ?? '');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState(employee?.role ?? 'employee');
   const [siteId, setSiteId] = useState(employee?.siteId ?? null);
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
   function validate() {
     const next = {};
@@ -60,8 +67,10 @@ export default function EmployeeFormScreen({ route, navigation }) {
     if (!EMAIL_REGEX.test(email.trim())) next.email = 'Geçerli bir e-posta gir.';
     if (!phone.trim()) next.phone = 'Telefon zorunlu.';
     if (!DATE_REGEX.test(startDate.trim())) next.startDate = 'Tarihi GG.AA.YYYY olarak gir.';
+    if (!isEdit && password.trim().length < 4) next.password = 'Şifre en az 4 karakter olmalı.';
 
-    // E-posta başka bir çalışanda kayıtlı mı? (kendisi hariç)
+    // E-posta başka bir çalışanda kayıtlı mı? (kendisi hariç) - anlık geri
+    // bildirim için burada da kontrol ediyoruz, ama asıl garanti backend'de.
     const emailTaken = employees.some(
       (e) => e.email.toLowerCase() === email.trim().toLowerCase() && e.id !== employee?.id
     );
@@ -71,7 +80,7 @@ export default function EmployeeFormScreen({ route, navigation }) {
     return Object.keys(next).length === 0;
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!validate()) return;
 
     const data = {
@@ -84,13 +93,22 @@ export default function EmployeeFormScreen({ route, navigation }) {
       role,
       siteId,
     };
+    if (!isEdit) data.password = password.trim();
 
-    if (isEdit) {
-      updateEmployee(employee.id, data);
-    } else {
-      addEmployee(data);
+    setSaving(true);
+    try {
+      if (isEdit) {
+        await updateEmployee(employee.id, data);
+      } else {
+        await addEmployee(data);
+      }
+      navigation.goBack();
+    } catch (err) {
+      // Backend'den dönen hata (örn. "Bu e-posta zaten kayıtlı") burada yakalanıyor.
+      setErrors((prev) => ({ ...prev, email: err.message }));
+    } finally {
+      setSaving(false);
     }
-    navigation.goBack();
   }
 
   function handleDelete() {
@@ -102,11 +120,15 @@ export default function EmployeeFormScreen({ route, navigation }) {
         {
           text: 'Sil',
           style: 'destructive',
-          onPress: () => {
-            deleteEmployee(employee.id);
-            // Detay ekranı artık var olmayan bir çalışanı göstermeye çalışmasın
-            // diye direkt listeye dönüyoruz (Detail ekranını stack'ten atlıyoruz).
-            navigation.navigate('EmployeesList');
+          onPress: async () => {
+            try {
+              await deleteEmployee(employee.id);
+              // Detay ekranı artık var olmayan bir çalışanı göstermeye çalışmasın
+              // diye direkt listeye dönüyoruz (Detail ekranını stack'ten atlıyoruz).
+              navigation.navigate('EmployeesList');
+            } catch (err) {
+              Alert.alert('Hata', err.message);
+            }
           },
         },
       ]
@@ -167,6 +189,19 @@ export default function EmployeeFormScreen({ route, navigation }) {
         />
         {!!errors.startDate && <Text style={styles.error}>{errors.startDate}</Text>}
 
+        {!isEdit && (
+          <>
+            <FormField
+              label="Şifre"
+              placeholder="En az 4 karakter"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
+            {!!errors.password && <Text style={styles.error}>{errors.password}</Text>}
+          </>
+        )}
+
         <Text style={styles.fieldLabel}>Rol</Text>
         <View style={styles.roleRow}>
           <TouchableOpacity
@@ -208,7 +243,12 @@ export default function EmployeeFormScreen({ route, navigation }) {
           ))}
         </View>
 
-        <GradientButton title={isEdit ? "Değişiklikleri Kaydet" : "Çalışanı Ekle"} onPress={handleSave} style={{ marginTop: spacing.lg }} />
+        <GradientButton
+          title={isEdit ? "Değişiklikleri Kaydet" : "Çalışanı Ekle"}
+          onPress={handleSave}
+          loading={saving}
+          style={{ marginTop: spacing.lg }}
+        />
 
         {isEdit && (
           <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
@@ -258,15 +298,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-  saveButton: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.sm,
-  },
-  saveButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',

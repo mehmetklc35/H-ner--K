@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, radius } from '../theme/theme';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +24,7 @@ export default function LeaveRequestFormScreen({ navigation }) {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
   function validate() {
     const next = {};
@@ -40,16 +41,22 @@ export default function LeaveRequestFormScreen({ navigation }) {
     return Object.keys(next).length === 0;
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!validate()) return;
 
-    createRequest(currentUser.id, currentUser.name, {
-      type,
-      startDate: startDate.trim(),
-      endDate: endDate.trim(),
-    });
-
-    navigation.goBack();
+    setSubmitting(true);
+    try {
+      await createRequest(currentUser.id, currentUser.name, {
+        type,
+        startDate: startDate.trim(),
+        endDate: endDate.trim(),
+      });
+      navigation.goBack();
+    } catch (err) {
+      Alert.alert('Hata', err.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -90,7 +97,7 @@ export default function LeaveRequestFormScreen({ navigation }) {
         />
         {!!errors.endDate && <Text style={styles.error}>{errors.endDate}</Text>}
 
-        <GradientButton title="Talebi Gönder" onPress={handleSubmit} style={{ marginTop: spacing.lg }} />
+        <GradientButton title="Talebi Gönder" onPress={handleSubmit} loading={submitting} style={{ marginTop: spacing.lg }} />
 
         <Text style={styles.hint}>
           Talebin "Bekliyor" durumunda oluşturulur, yöneticinin onayından sonra durumu güncellenir.

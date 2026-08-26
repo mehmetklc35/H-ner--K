@@ -19,12 +19,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadow, fonts, gradients } from '../theme/theme';
 import { useAuth } from '../context/AuthContext';
-import { useEmployees } from '../context/EmployeeContext';
 import GradientButton from '../components/GradientButton';
 
 export default function LoginScreen() {
   const { login } = useAuth();
-  const { employees } = useEmployees();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -55,7 +53,7 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      await login(email, password, employees);
+      await login(email, password);
       // Başarılı olursa App.js'teki currentUser değişir ve
       // otomatik olarak ana uygulamaya (Tab Navigator) geçilir.
     } catch (err) {
@@ -133,7 +131,7 @@ export default function LoginScreen() {
             <Text style={styles.hint}>
               Admin girişi: ayse.yilmaz@hunerm.com{'\n'}
               Çalışan girişi: mehmet.demir@hunerm.com{'\n'}
-              (şifre olarak herhangi bir şey, en az 4 karakter)
+              Şifre (hepsi için): sifre123
             </Text>
           </View>
         </KeyboardAvoidingView>

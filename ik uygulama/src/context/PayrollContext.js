@@ -1,10 +1,27 @@
-import React, { createContext, useContext, useState } from 'react';
-import { payslips as initialPayslips } from '../data/payroll';
+// Bordrolar salt-okunur - uygulamada "yeni bordro ekle" diye bir özellik
+// yok, bu yüzden diğer Context'lere göre daha basit: sadece giriş
+// yapıldığında listeyi bir kez çekiyoruz.
+
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { apiRequest } from '../api/client';
+import { mapPayslipFromApi } from '../api/mappers';
+import { useAuth } from './AuthContext';
 
 const PayrollContext = createContext(null);
 
 export function PayrollProvider({ children }) {
-  const [payslips] = useState(initialPayslips);
+  const { token } = useAuth();
+  const [payslips, setPayslips] = useState([]);
+
+  useEffect(() => {
+    if (!token) {
+      setPayslips([]);
+      return;
+    }
+    apiRequest('/payslips/', { token })
+      .then((data) => setPayslips(data.map(mapPayslipFromApi)))
+      .catch((e) => console.log('Bordrolar alınamadı:', e.message));
+  }, [token]);
 
   function getPayslipsForEmployee(employeeId) {
     return payslips.filter((p) => p.employeeId === employeeId);

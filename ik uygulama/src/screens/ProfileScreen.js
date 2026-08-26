@@ -55,10 +55,18 @@ export default function ProfileScreen() {
 
     if (!result.canceled && result.assets?.[0]?.uri) {
       setUploading(true);
-      // Gerçek bir backend olsaydı burada dosya sunucuya yüklenirdi;
-      // şimdilik cihazdaki yerel dosya yolunu (uri) doğrudan kaydediyoruz.
-      updateEmployee(currentUser.id, { avatarUri: result.assets[0].uri });
-      setUploading(false);
+      // NOT: Burada dosyanın kendisini (byte'larını) sunucuya yüklemiyoruz,
+      // sadece cihazdaki yerel dosya yolunu (uri) veritabanına kaydediyoruz.
+      // Bu, SADECE bu telefonda çalışır - başka bir cihazdan bu fotoğraf
+      // görüntülenemez. Gerçek çoklu-cihaz senaryosu için ileride dosya
+      // yükleme (multipart/form-data) endpoint'i eklememiz gerekecek.
+      try {
+        await updateEmployee(currentUser.id, { avatarUri: result.assets[0].uri });
+      } catch (err) {
+        Alert.alert('Hata', err.message);
+      } finally {
+        setUploading(false);
+      }
     }
   }
 

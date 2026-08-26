@@ -83,8 +83,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <EmployeeProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <EmployeeProvider>
           <LeaveProvider>
             <PayrollProvider>
               <PerformanceProvider>
@@ -98,8 +98,8 @@ export default function App() {
               </PerformanceProvider>
             </PayrollProvider>
           </LeaveProvider>
-        </AuthProvider>
-      </EmployeeProvider>
+        </EmployeeProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

@@ -41,6 +41,22 @@ EMPLOYEES = [
 ]
 
 
+# NOT: Gerçek bordro mevzuatına birebir uymuyor, sadece örnek/gösterim
+# amaçlı basitleştirilmiş bir hesaplama (React Native tarafındaki
+# data/payroll.js'deki formülün BİREBİR aynısı - iki taraf da aynı
+# rakamları üretsin diye).
+PAYROLL_MONTHS = ["Haziran 2026", "Temmuz 2026", "Ağustos 2026"]
+
+
+def compute_deductions(gross: float):
+    sgk = round(gross * 0.14)
+    issizlik = round(gross * 0.01)
+    gelir_vergisi = round(gross * 0.15)
+    damga_vergisi = round(gross * 0.00759)
+    net = gross - sgk - issizlik - gelir_vergisi - damga_vergisi
+    return sgk, issizlik, gelir_vergisi, damga_vergisi, net
+
+
 def seed():
     db = SessionLocal()
     if db.query(models.Employee).count() > 0:
@@ -51,10 +67,42 @@ def seed():
     hashed = auth.hash_password(DEFAULT_PASSWORD)
     for e in EMPLOYEES:
         db.add(models.Employee(**e, hashed_password=hashed))
-
     db.commit()
+
+    # employee_id'ler, EMPLOYEES listesindeki sıraya göre 1'den başlayarak
+    # otomatik atanıyor (Ayşe=1, Mehmet=2, Elif=3, Can=4, Zeynep=5, Burak=6, Selin=7)
+    leave_requests = [
+        dict(employee_id=1, type="Yıllık İzin", start_date="18.08.2026", end_date="22.08.2026", status="Bekliyor"),
+        dict(employee_id=2, type="Hastalık İzni", start_date="10.08.2026", end_date="11.08.2026", status="Onaylandı"),
+        dict(employee_id=3, type="Yıllık İzin", start_date="01.09.2026", end_date="05.09.2026", status="Bekliyor"),
+        dict(employee_id=4, type="Mazeret İzni", start_date="14.08.2026", end_date="14.08.2026", status="Reddedildi"),
+    ]
+    for lr in leave_requests:
+        db.add(models.LeaveRequest(**lr))
+    db.commit()
+
+    # Her çalışan için, PAYROLL_MONTHS listesindeki her ay bir bordro
+    # kaydı üretiyoruz - data/payroll.js'deki mock mantığın birebir aynısı.
+    all_employees = db.query(models.Employee).all()
+    payslip_count = 0
+    for emp in all_employees:
+        for month in PAYROLL_MONTHS:
+            sgk, issizlik, gelir_vergisi, damga_vergisi, net = compute_deductions(emp.salary)
+            db.add(models.Payslip(
+                employee_id=emp.id,
+                month=month,
+                gross=emp.salary,
+                sgk=sgk,
+                issizlik=issizlik,
+                gelir_vergisi=gelir_vergisi,
+                damga_vergisi=damga_vergisi,
+                net=net,
+            ))
+            payslip_count += 1
+    db.commit()
+
     db.close()
-    print(f"{len(EMPLOYEES)} çalışan eklendi.")
+    print(f"{len(EMPLOYEES)} çalışan, {len(leave_requests)} izin talebi ve {payslip_count} bordro kaydı eklendi.")
     print(f"Hepsinin şifresi: {DEFAULT_PASSWORD}")
 
 

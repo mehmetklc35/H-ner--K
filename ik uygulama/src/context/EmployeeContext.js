@@ -1,34 +1,68 @@
-// LeaveContext ile aynı desen: çalışan listesini paylaşılan bir state'te tutuyoruz.
-// Böylece admin bir çalışan ekleyip/düzenleyip/silince, bunu kullanan HER ekran
-// (liste, detay, ana sayfa sayaçları, giriş ekranı) otomatik güncelleniyor.
+// ARTIK ÇALIŞAN VERİSİ GERÇEK BİR VERİTABANINDA. Bu Context, sayfa
+// açıldığında (kullanıcı giriş yaptığında) backend'den çalışan listesini
+// çekiyor, ekleme/düzenleme/silme işlemlerini gerçek API çağrılarıyla
+// yapıyor. Diğer ekranlar (EmployeesScreen, EmployeeFormScreen vb.) HİÇ
+// değişmedi - hepsi hâlâ "employees", "addEmployee()" vb. kullanıyor,
+// sadece bunların İÇİ artık gerçek ağ isteklerine bağlı.
 
-import React, { createContext, useContext, useState } from 'react';
-import { employees as initialEmployees } from '../data/employees';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { apiRequest } from '../api/client';
+import { mapEmployeeFromApi, mapEmployeeToApi } from '../api/mappers';
+import { useAuth } from './AuthContext';
 
 const EmployeeContext = createContext(null);
 
 export function EmployeeProvider({ children }) {
-  const [employees, setEmployees] = useState(initialEmployees);
+  const { token } = useAuth();
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  function addEmployee(data) {
-    // Gerçek bir backend'de id sunucudan gelir; burada basitçe
-    // zaman damgasını id olarak kullanıyoruz, demo için yeterli.
-    const newEmployee = {
-      id: Date.now().toString(),
-      role: 'employee',
-      ...data,
-    };
-    setEmployees((prev) => [...prev, newEmployee]);
-    return newEmployee;
+  // token değiştiğinde (giriş/çıkış) listeyi yeniden çekiyoruz.
+  // Çıkış yapılınca token null olur, listeyi de temizliyoruz.
+  useEffect(() => {
+    if (token) {
+      refreshEmployees();
+    } else {
+      setEmployees([]);
+    }
+  }, [token]);
+
+  async function refreshEmployees() {
+    setLoading(true);
+    try {
+      const data = await apiRequest('/employees/', { token });
+      setEmployees(data.map(mapEmployeeFromApi));
+    } catch (e) {
+      console.log('Çalışanlar alınamadı:', e.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
-  function updateEmployee(id, updates) {
-    setEmployees((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, ...updates } : e))
-    );
+  async function addEmployee(data) {
+    const created = await apiRequest('/employees/', {
+      method: 'POST',
+      token,
+      body: { ...mapEmployeeToApi(data), password: data.password },
+    });
+    const mapped = mapEmployeeFromApi(created);
+    setEmployees((prev) => [...prev, mapped]);
+    return mapped;
   }
 
-  function deleteEmployee(id) {
+  async function updateEmployee(id, updates) {
+    const updated = await apiRequest(`/employees/${id}`, {
+      method: 'PUT',
+      token,
+      body: mapEmployeeToApi(updates),
+    });
+    const mapped = mapEmployeeFromApi(updated);
+    setEmployees((prev) => prev.map((e) => (e.id === id ? mapped : e)));
+    return mapped;
+  }
+
+  async function deleteEmployee(id) {
+    await apiRequest(`/employees/${id}`, { method: 'DELETE', token });
     setEmployees((prev) => prev.filter((e) => e.id !== id));
   }
 
@@ -38,7 +72,7 @@ export function EmployeeProvider({ children }) {
 
   return (
     <EmployeeContext.Provider
-      value={{ employees, addEmployee, updateEmployee, deleteEmployee, getEmployeeById }}
+      value={{ employees, loading, addEmployee, updateEmployee, deleteEmployee, getEmployeeById, refreshEmployees }}
     >
       {children}
     </EmployeeContext.Provider>

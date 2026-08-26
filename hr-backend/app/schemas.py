@@ -53,3 +53,41 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: EmployeeOut
+
+
+class LeaveRequestCreate(BaseModel):
+    type: str
+    start_date: str
+    end_date: str
+
+
+class LeaveStatusUpdate(BaseModel):
+    status: str  # "Onaylandı" | "Reddedildi" | "Bekliyor"
+
+
+class LeaveRequestOut(BaseModel):
+    id: int
+    employee_id: int
+    employee_name: str
+    type: str
+    start_date: str
+    end_date: str
+    status: str
+
+
+# NOT: Bu bordro hesaplaması gerçek bordro mevzuatına birebir uymuyor,
+# sadece örnek/gösterim amaçlı basitleştirilmiş bir hesaplama (React
+# Native tarafındaki data/payroll.js'de de aynı uyarı var).
+class PayslipOut(BaseModel):
+    id: int
+    employee_id: int
+    month: str
+    gross: float
+    sgk: float
+    issizlik: float
+    gelir_vergisi: float
+    damga_vergisi: float
+    net: float
+
+    class Config:
+        from_attributes = True

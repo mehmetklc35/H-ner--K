@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from .database import Base, engine
 from .routers import auth as auth_router
 from .routers import employees as employees_router
+from .routers import leave_requests as leave_requests_router
+from .routers import payslips as payslips_router
 
 # Uygulama ilk kez başladığında tabloları oluşturuyor (zaten varsa dokunmuyor).
 Base.metadata.create_all(bind=engine)
@@ -24,6 +26,8 @@ app.add_middleware(
 
 app.include_router(auth_router.router)
 app.include_router(employees_router.router)
+app.include_router(leave_requests_router.router)
+app.include_router(payslips_router.router)
 
 
 @app.get("/")

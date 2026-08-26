@@ -3,55 +3,50 @@
 // uygulamanın en tepesinde bir "kutu" oluşturup, altındaki her ekranın
 // bu kutuya useAuth() ile doğrudan erişmesini sağlıyoruz.
 //
-// Şu an backend olmadığı için "giriş" işlemini mock/employees.js listesindeki
-// e-postalarla eşleştirerek simüle ediyoruz. İleride burada gerçek bir API
-// çağrısı (fetch/axios) olacak ama diğer ekranlar hiç değişmeyecek —
-// sadece login() fonksiyonunun İÇİ değişecek.
+// ARTIK GERÇEK BİR BACKEND VAR: login() fonksiyonu, Python/FastAPI
+// sunucusundaki POST /auth/login endpoint'ine gerçek bir istek atıyor.
+// Sunucu, e-posta+şifreyi veritabanındaki (hashlenmiş) şifreyle
+// karşılaştırıp bir JWT "token" dönüyor - bunu diğer tüm isteklerde
+// (çalışan listesi vb.) "kimliğimiz" olarak kullanıyoruz.
 
 import React, { createContext, useContext, useState } from 'react';
+import { apiRequest } from '../api/client';
+import { mapEmployeeFromApi } from '../api/mappers';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
+  const [token, setToken] = useState(null);
 
-  // Artık employees.js'i doğrudan içeri almıyoruz — bunun yerine login()
-  // çağrılırken güncel çalışan listesi dışarıdan (EmployeeContext'ten) veriliyor.
-  // Böylece admin'in az önce eklediği yeni bir çalışan da hemen giriş yapabiliyor.
-  function login(email, password, employeesList) {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const found = employeesList.find(
-          (e) => e.email.toLowerCase() === email.trim().toLowerCase()
-        );
-
-        if (!found) {
-          reject(new Error('Bu e-posta ile kayıtlı bir çalışan bulunamadı.'));
-          return;
-        }
-        if (password.length < 4) {
-          reject(new Error('Şifre en az 4 karakter olmalı.'));
-          return;
-        }
-
-        setCurrentUser(found);
-        resolve(found);
-      }, 700); // sahte ağ gecikmesi
+  async function login(email, password) {
+    const data = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: { email: email.trim().toLowerCase(), password },
     });
+    // Backend'den gelen "user" objesi snake_case (start_date, site_id vb.) -
+    // mapEmployeeFromApi ile uygulamanın beklediği camelCase şekle çeviriyoruz.
+    const user = mapEmployeeFromApi(data.user);
+    setToken(data.access_token);
+    setCurrentUser(user);
+    return user;
   }
 
   function logout() {
     setCurrentUser(null);
+    setToken(null);
   }
 
   return (
-    <AuthContext.Provider value={{ currentUser, login, logout }}>
+    <AuthContext.Provider value={{ currentUser, token, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-// Ekranlarda "const { currentUser, logout } = useAuth();" diye kullanacağız.
+// Ekranlarda "const { currentUser, token, logout } = useAuth();" diye kullanacağız.
+// token, diğer Context'lerin (EmployeeContext vb.) korumalı endpoint'lere
+// istek atarken "Authorization: Bearer <token>" başlığında kullanması için var.
 export function useAuth() {
   return useContext(AuthContext);
 }
