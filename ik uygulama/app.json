@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.hunermuhendislik.ik",
       "adaptiveIcon": {
         "backgroundColor": "#101E5A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,6 +20,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "66882f3e-7287-460f-a5f7-a37ab964dd03"
+      }
     }
   }
 }

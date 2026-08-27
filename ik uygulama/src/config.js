@@ -1,8 +1,7 @@
-// ÖNEMLİ: Bu adresi kendi bilgisayarının yerel Wi-Fi IP adresiyle
-// güncellemen gerekiyor. Windows'ta terminalde "ipconfig" yaz, "IPv4
-// Address" satırına bak (Expo'yu başlatırken "exp://IP:8081" şeklinde
-// gördüğün IP ile aynı olmalı - port farklı, IP aynı).
+// Backend artık Render'da, internete açık olarak çalışıyor - telefonun
+// bilgisayarınla aynı Wi-Fi'de olmasına GEREK YOK, her yerden bağlanabilir.
 //
-// Backend sunucusu (uvicorn) çalışmıyorsa ya da bu adres yanlışsa,
-// giriş ekranında "Sunucuya bağlanılamadı" hatası alırsın.
-export const API_BASE_URL = 'http://192.168.1.104:8000';
+// NOT: Render'ın ücretsiz planı, 15 dakika kullanılmayınca sunucuyu
+// "uyutuyor" - uzun bir aradan sonra ilk istek ~30-60 saniye sürebilir
+// (sunucu "uyanırken"), bu normaldir, bir hata değildir.
+export const API_BASE_URL = 'https://huner-ik-api.onrender.com';
